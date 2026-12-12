@@ -1,0 +1,52 @@
+# ---- Unity ----
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+RingMotion_Data/
+*.unitypackage
+
+# ---- C# / Visual Studio ----
+bin/
+obj/
+.vs/
+*.dll
+*.exe
+!tools/*.exe
+
+# ---- 大文件与产物 ----
+*.mp4
+*.zip
+*.rar
+*.7z
+*.unitypackage
+*.apk
+
+# ---- 系统 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 其他 ----
+__pycache__/
+*.pyc
+build_log.txt
+bridge_log.txt
+bridge_err.txt
