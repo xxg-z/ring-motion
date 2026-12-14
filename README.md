@@ -168,3 +168,10 @@ ring-motion/
 - 游戏场景、角色、敌人与关卡素材来自 **Unity 官方免费教程项目 [3DGameKit](https://assetstore.unity.com/packages/templates/tutorials/3d-game-kit-115747)**（© Unity Technologies）。本仓库**未分发**其任何资源，只提供接入脚本与配置说明；使用本项目需要自行导入 3DGameKit。
 - 本项目自研部分（固件、桥接程序、Unity 接入脚本、文档）采用 [MIT 许可](LICENSE)。
 - 技术报告见 [docs/技术报告_传感器大作业.pdf](docs/技术报告_传感器大作业.pdf)（课程作业，仅供学习交流）。
+
+## 贡献者
+
+感谢以下为本项目做出贡献的人：
+
+- [dersang](https://github.com/xxg-z) — 硬件设计、固件、桥接、测试与文档
+- [bibi0622](https://github.com/bibi0622) — 贡献者
