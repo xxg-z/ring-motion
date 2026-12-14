@@ -71,6 +71,13 @@
 #include "Haptics.h"
 
 // ============================================================
+//  调试输出开关
+//  DBG=0：关掉 loop 里每秒一次的状态打印（高频调试信息）
+//  DBG=1：串口监视器每秒打印一行硬件状态，调传感器时用
+// ============================================================
+#define DBG 0
+
+// ============================================================
 //  对象
 // ============================================================
 SoftMpu    ringMpu;      // 环上：17/18 软件 I2C（转向 / 上旋 / 下旋）
@@ -406,32 +413,8 @@ void initHeart() {
   }
 }
 
-// 环上 MPU 陀螺零偏：开机需要把环放稳 1 秒
-void calibrateGyroBias() {
-  if (!ringOk) return;
-  Serial.println("# 陀螺零偏标定：请把环放稳 1 秒 ...");
-  float sx = 0, sy = 0, sz = 0;
-  int n = 0;
-  unsigned long t0 = millis();
-  while (millis() - t0 < 1000) {
-    float ax, ay, az, gx, gy, gz;
-    if (ringMpu.read(&ax, &ay, &az, &gx, &gy, &gz)) { sx += gx; sy += gy; sz += gz; n++; }
-    delay(4);
-  }
-  if (n > 20) {
-    gyroBias[0] = sx / n;
-    gyroBias[1] = sy / n;
-    gyroBias[2] = sz / n;
-  }
-  Serial.printf("# 零偏 %.2f / %.2f / %.2f dps\n", gyroBias[0], gyroBias[1], gyroBias[2]);
-
-  // 用加速度初始化“世界上方向”
-  float ax, ay, az, gx, gy, gz;
-  if (ringMpu.read(&ax, &ay, &az, &gx, &gy, &gz)) {
-    float m = sqrtf(ax * ax + ay * ay + az * az);
-    if (m > 0.3f) { upX = ax / m; upY = ay / m; upZ = az / m; }
-  }
-}
+// 注：早期这里有一个手动函数 calibrateGyroBias()（串口发命令后采样 1 秒），
+//     v6 起陀螺零偏并入 autoCalibrateAll()（开机 2 秒内自动完成），已删除
 
 // ============================================================
 //  全自动标定：每次开机（= 每次开局）把所有需要基线的传感器重新量一遍
@@ -599,7 +582,11 @@ void setup() {
   detectHxPins();
   hx.begin(hxDt, hxSck);
   delay(50);
-  // hx.enableFastMode();       // 80Hz 快速模式：需要 SCK 高 80us，会让 HX711 短暂掉电，先不启用
+  // TODO: 挤压响应迟滞——HX711 现在跑在 10 SPS（100 ms 一次），从挤压到串口出数约 100~300 ms；
+  //       改法一：RATE 脚接 3V3，直接切 80 SPS（12.5 ms）；
+  //       改法二：用下面的 enableFastMode()，SCK 拉高 80us 让 HX711 复位进快速模式，
+  //               但会让 HX711 短暂掉电，得先确认是否安全
+  // hx.enableFastMode();
   delay(100);
   long probe = 0;
   bool hxOk = hx.readAverage(10, probe);
@@ -708,6 +695,8 @@ void sampleStrain() {
   if (hx.tryRead(raw)) {
     // 毛刺过滤：HX711 偶尔会蹦出“全是 1”或一下跳几十万的假值，直接丢掉；
     // 但如果连续 3 个读数互相吻合，说明是真的到了一大档（比如用力挤压），就认它
+    // FIXME: 大幅跳变要连续 3 帧吻合才接受，快挤时前 1~2 帧会被丢掉（60Hz 下约 33 ms）；
+    //        目前能接受，但如果以后要做“轻击”手势，这个确认窗口需要缩短或放宽阈值
     bool bad = (raw == -1 || raw == 0 || raw >= 8388600L || raw <= -8388600L);
     if (!bad && labs(raw - strainRaw) > 250000L) {
       if (pendN > 0 && labs(raw - pendVal) < 60000L) pendN++;
@@ -1254,7 +1243,8 @@ void loop() {
   led.set(s);
   led.update();
 
-  // ---- 调试行（每秒一行，串口监视器看得清）----
+  // ---- 调试行（每秒一行，串口监视器看得清；DBG=0 时不编译）----
+#if DBG
   if (now - lastDebugMs >= 1000) {
     lastDebugMs = now;
     Serial.printf("# 环MPU[17/18]:%s  腿MPU[4/5]:%s  心率[8/9]:%s\n",
@@ -1273,4 +1263,5 @@ void loop() {
                   (guard.finger ? 16 : 0) | (guard.warnFlag ? 32 : 0) | (guard.dangerFlag ? 64 : 0) |
                   (step.walking ? 128 : 0));
   }
+#endif
 }
